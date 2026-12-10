@@ -8,6 +8,7 @@ import {
 import { parseOntologyContent, serializeOntology } from '../shared/owlParser';
 import { createDefaultValeoProject } from '../shared/seedData';
 import { ExportFormat, OntologyEntity, OntologyProject, ProjectSummary } from '../shared/types';
+import { PredefinedRelationship } from '../shared/valeoRelationships';
 import { rtdb } from './firebase';
 
 function computeSummary(project: OntologyProject): ProjectSummary {
@@ -167,6 +168,25 @@ export async function deleteEntity(projectId: string, iri: string): Promise<Onto
 
   await set(ref(rtdb, `projects/${projectId}`), serializeProjectForRtdb(project));
   return project;
+}
+
+export async function fetchCustomRelationships(): Promise<PredefinedRelationship[]> {
+  const snap = await get(ref(rtdb, 'customRelationships'));
+  const val = snap.val() as Record<string, PredefinedRelationship> | null;
+  if (!val) return [];
+  return Object.values(val);
+}
+
+export async function saveCustomRelationship(rel: PredefinedRelationship): Promise<void> {
+  const payload: Record<string, unknown> = {
+    localName: rel.localName,
+    label: rel.label,
+    category: rel.category,
+    description: rel.description,
+  };
+  if (rel.inverse) payload.inverse = rel.inverse;
+  if (rel.characteristics?.length) payload.characteristics = rel.characteristics;
+  await set(ref(rtdb, `customRelationships/${toRtdbKey(rel.localName)}`), payload);
 }
 
 export function downloadOntology(project: OntologyProject, format: ExportFormat): void {

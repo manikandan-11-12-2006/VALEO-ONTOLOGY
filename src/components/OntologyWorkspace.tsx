@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Download, X } from 'lucide-react';
+import { ArrowLeft, Download, GitBranch, Layers, X } from 'lucide-react';
 import { EntityType, ExportFormat, OntologyEntity, OntologyProject } from '../../shared/types';
 import { deleteEntity, downloadOntology, upsertEntity } from '../api';
 import { EntityEditor } from './EntityEditor';
 import { EntityIcon } from './EntityIcon';
 import { HierarchyTree } from './HierarchyTree';
+import { RelationshipBuilder } from './RelationshipBuilder';
 
 interface Props {
   project: OntologyProject;
@@ -20,6 +21,7 @@ const TABS: { type: EntityType; label: string }[] = [
 ];
 
 export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
+  const [viewMode, setViewMode] = useState<'entities' | 'relations'>('entities');
   const [activeType, setActiveType] = useState<EntityType>('Class');
   const [selectedIri, setSelectedIri] = useState<string | null>(() => {
     const first = Object.values(project.entities).find((e) => e.type === 'Class');
@@ -46,6 +48,22 @@ export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
       c[e.type]++;
     }
     return c;
+  }, [project.entities]);
+
+  const relationshipCount = useMemo(() => {
+    let total = 0;
+    for (const e of Object.values(project.entities)) {
+      if (e.type === 'Class') {
+        total += e.parents.filter((p) => Boolean(project.entities[p])).length;
+      } else if (e.type === 'ObjectProperty') {
+        total += (e.domains?.length ?? 0) * (e.ranges?.length ?? 0);
+      } else if (e.type === 'Individual') {
+        total += (e.propertyAssertions ?? []).filter(
+          (a) => !a.isLiteral && Boolean(project.entities[a.value])
+        ).length;
+      }
+    }
+    return total;
   }, [project.entities]);
 
   const selectedEntity = selectedIri ? project.entities[selectedIri] : undefined;
@@ -144,6 +162,22 @@ export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="header-view-switch">
+            <button
+              className={`btn btn-sm ${viewMode === 'entities' ? 'btn-primary' : 'btn-navy'}`}
+              onClick={() => setViewMode('entities')}
+            >
+              <Layers size={13} />
+              Entities
+            </button>
+            <button
+              className={`btn btn-sm ${viewMode === 'relations' ? 'btn-primary' : 'btn-navy'}`}
+              onClick={() => setViewMode('relations')}
+            >
+              <GitBranch size={13} />
+              Relationships &amp; Graph ({relationshipCount})
+            </button>
+          </div>
           <button className="btn btn-navy btn-sm" onClick={() => triggerExport('turtle')}>
             <Download size={13} />
             Export .ttl
@@ -160,47 +194,68 @@ export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
       </header>
 
       <div className="workspace-body">
-        <aside className="sidebar-pane">
-          <div className="entity-tabs">
-            {TABS.map((t) => (
-              <button
-                key={t.type}
-                className={`entity-tab ${activeType === t.type ? 'active' : ''}`}
-                onClick={() => setActiveType(t.type)}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <EntityIcon type={t.type} size={11} />
-                  {counts[t.type]}
-                </span>
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <HierarchyTree
-            entities={project.entities}
-            activeType={activeType}
-            selectedIri={selectedIri}
-            onSelect={setSelectedIri}
-            onCreateEntity={openCreateModal}
+        {viewMode === 'relations' ? (
+          <RelationshipBuilder
+            project={project}
+            onSaveEntity={handleSaveEntity}
+            onSelectEntity={setSelectedIri}
           />
-        </aside>
+        ) : (
+          <>
+            <aside className="sidebar-pane">
+              <div className="entity-tabs entity-tabs-5">
+                {TABS.map((t) => (
+                  <button
+                    key={t.type}
+                    className={`entity-tab ${activeType === t.type ? 'active' : ''}`}
+                    onClick={() => setActiveType(t.type)}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <EntityIcon type={t.type} size={11} />
+                      {counts[t.type]}
+                    </span>
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+                <button
+                  className="entity-tab"
+                  onClick={() => setViewMode('relations')}
+                  title="Open Relationships & Graph Studio"
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <GitBranch size={11} color="#0284c7" />
+                    {relationshipCount}
+                  </span>
+                  <span>Relations</span>
+                </button>
+              </div>
 
-        <main className="editor-pane">
-          {selectedEntity ? (
-            <EntityEditor
-              project={project}
-              entity={selectedEntity}
-              onSave={handleSaveEntity}
-              onDelete={handleDeleteEntity}
-              onSelectIri={handleSelectIri}
-            />
-          ) : (
-            <div className="empty-state">
-              Select an entity from the left hierarchy or click <strong>+ Add</strong> to create one.
-            </div>
-          )}
-        </main>
+              <HierarchyTree
+                entities={project.entities}
+                activeType={activeType}
+                selectedIri={selectedIri}
+                onSelect={setSelectedIri}
+                onCreateEntity={openCreateModal}
+              />
+            </aside>
+
+            <main className="editor-pane">
+              {selectedEntity ? (
+                <EntityEditor
+                  project={project}
+                  entity={selectedEntity}
+                  onSave={handleSaveEntity}
+                  onDelete={handleDeleteEntity}
+                  onSelectIri={handleSelectIri}
+                />
+              ) : (
+                <div className="empty-state">
+                  Select an entity from the left hierarchy or click <strong>+ Add</strong> to create one.
+                </div>
+              )}
+            </main>
+          </>
+        )}
       </div>
 
       {createModal && (
