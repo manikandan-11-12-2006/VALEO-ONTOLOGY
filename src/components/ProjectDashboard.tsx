@@ -21,7 +21,7 @@ export function ProjectDashboard({ projects, loading, onOpenProject, onRefresh }
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [ontologyIri, setOntologyIri] = useState('');
-  const [domainTag, setDomainTag] = useState('ADAS & Mobility');
+  const [domainTag, setDomainTag] = useState('Organization');
   const [owner, setOwner] = useState('Valeo Engineering');
 
   // Upload form state

@@ -1033,3 +1033,358 @@ body,
     max-height: 220px;
   }
 }
+
+
+/* Organization Ontology Overview & Predicate Explorer */
+.org-studio {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 18px;
+  gap: 12px;
+  overflow-y: auto;
+  background: var(--bg-app);
+}
+
+.org-hero-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px rgba(15, 30, 46, 0.04);
+}
+
+.org-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.org-hero-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--valeo-green-soft);
+  border: 1px solid #cce399;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.org-prov-badge {
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.org-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(105px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.org-metric-card {
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.org-metric-val {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--valeo-navy);
+  line-height: 1.2;
+}
+
+.org-metric-lbl {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.org-minigraph-wrap {
+  height: 360px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.org-filter-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.org-filter-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.org-select {
+  width: auto;
+  min-width: 155px;
+  max-width: 220px;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.org-main-split {
+  display: grid;
+  grid-template-columns: 260px 1fr 360px;
+  gap: 12px;
+  flex: 1;
+  min-height: 460px;
+}
+
+.org-cat-sidebar,
+.org-list-pane,
+.org-detail-pane {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.org-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--valeo-navy);
+  flex-shrink: 0;
+}
+
+.org-cat-list {
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.org-cat-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12px;
+  color: var(--text-primary);
+  transition: all 0.12s ease;
+}
+
+.org-cat-item:hover {
+  background: #f1f5f9;
+}
+
+.org-cat-item.active {
+  background: var(--valeo-green-soft);
+  border-color: #cce399;
+  font-weight: 600;
+  color: var(--valeo-navy);
+}
+
+.org-cat-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  flex-shrink: 0;
+}
+
+.org-predicate-scroll {
+  overflow-y: auto;
+  flex: 1;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.org-pred-row {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.12s ease;
+}
+
+.org-pred-row:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.org-pred-row.selected {
+  border-color: var(--valeo-green-dark);
+  background: var(--valeo-green-soft);
+}
+
+.org-pred-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.org-pred-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--valeo-navy);
+}
+
+.org-pred-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.org-pred-row-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.org-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.org-badge-op {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.org-badge-dp {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.org-badge-schema {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.org-badge-prov {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.org-badge-dir {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.org-detail-body {
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.org-detail-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.org-detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.org-detail-field label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.org-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.org-type-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: var(--valeo-navy);
+}
+
+@media (max-width: 1180px) {
+  .org-metrics-grid {
+    grid-template-columns: repeat(4, minmax(110px, 1fr));
+  }
+  .org-main-split {
+    grid-template-columns: 220px 1fr;
+  }
+  .org-detail-pane {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .org-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .org-main-split {
+    grid-template-columns: 1fr;
+  }
+}

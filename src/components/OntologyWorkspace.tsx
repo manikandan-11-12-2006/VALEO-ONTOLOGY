@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Download, GitBranch, Layers, X } from 'lucide-react';
+import { ArrowLeft, Building2, Download, GitBranch, Layers, X } from 'lucide-react';
 import { EntityType, ExportFormat, OntologyEntity, OntologyProject } from '../../shared/types';
 import { deleteEntity, downloadOntology, upsertEntity } from '../api';
 import { EntityEditor } from './EntityEditor';
 import { EntityIcon } from './EntityIcon';
 import { HierarchyTree } from './HierarchyTree';
+import { OrganizationOverview } from './OrganizationOverview';
 import { RelationshipBuilder } from './RelationshipBuilder';
 
 interface Props {
@@ -21,9 +22,11 @@ const TABS: { type: EntityType; label: string }[] = [
 ];
 
 export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
-  const [viewMode, setViewMode] = useState<'entities' | 'relations'>('entities');
+  const [viewMode, setViewMode] = useState<'organization' | 'entities' | 'relations'>('organization');
   const [activeType, setActiveType] = useState<EntityType>('Class');
   const [selectedIri, setSelectedIri] = useState<string | null>(() => {
+    const orgIri = 'https://schema.org/Organization';
+    if (project.entities[orgIri]) return orgIri;
     const first = Object.values(project.entities).find((e) => e.type === 'Class');
     return first?.iri ?? null;
   });
@@ -164,6 +167,13 @@ export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div className="header-view-switch">
             <button
+              className={`btn btn-sm ${viewMode === 'organization' ? 'btn-primary' : 'btn-navy'}`}
+              onClick={() => setViewMode('organization')}
+            >
+              <Building2 size={13} />
+              Organization
+            </button>
+            <button
               className={`btn btn-sm ${viewMode === 'entities' ? 'btn-primary' : 'btn-navy'}`}
               onClick={() => setViewMode('entities')}
             >
@@ -194,7 +204,16 @@ export function OntologyWorkspace({ project, onProjectUpdate, onBack }: Props) {
       </header>
 
       <div className="workspace-body">
-        {viewMode === 'relations' ? (
+        {viewMode === 'organization' ? (
+          <OrganizationOverview
+            project={project}
+            onOpenGraph={() => setViewMode('relations')}
+            onSelectEntityIri={(iri) => {
+              handleSelectIri(iri);
+              setViewMode('entities');
+            }}
+          />
+        ) : viewMode === 'relations' ? (
           <RelationshipBuilder
             project={project}
             onSaveEntity={handleSaveEntity}

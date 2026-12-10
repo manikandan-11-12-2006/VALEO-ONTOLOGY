@@ -6,7 +6,7 @@ import {
   toRtdbKey,
 } from '../shared/firebaseCodec';
 import { parseOntologyContent, serializeOntology } from '../shared/owlParser';
-import { createDefaultValeoProject } from '../shared/seedData';
+import { createDefaultOrganizationProject } from '../shared/seedData';
 import { ExportFormat, OntologyEntity, OntologyProject, ProjectSummary } from '../shared/types';
 import { PredefinedRelationship } from '../shared/valeoRelationships';
 import { rtdb } from './firebase';
@@ -40,8 +40,12 @@ function computeSummary(project: OntologyProject): ProjectSummary {
 export async function fetchProjects(): Promise<ProjectSummary[]> {
   const snap = await get(ref(rtdb, 'projects'));
   const val = snap.val() as Record<string, Record<string, unknown>> | null;
-  if (!val || Object.keys(val).length === 0) {
-    const seed = createDefaultValeoProject();
+  const keys = val ? Object.keys(val) : [];
+  if (!val || keys.length === 0 || (keys.length === 1 && keys[0] === 'valeo-adas-core')) {
+    if (val && val['valeo-adas-core']) {
+      await remove(ref(rtdb, 'projects/valeo-adas-core'));
+    }
+    const seed = createDefaultOrganizationProject();
     await set(ref(rtdb, `projects/${seed.id}`), serializeProjectForRtdb(seed));
     return [computeSummary(seed)];
   }

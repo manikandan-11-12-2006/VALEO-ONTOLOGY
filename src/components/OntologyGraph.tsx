@@ -233,6 +233,14 @@ export function OntologyGraph({
       nodes.forEach((node, i) => {
         if (prev[node.iri] && layoutVersion === 0) {
           next[node.iri] = { ...prev[node.iri] };
+        } else if (node.iri === 'https://schema.org/Organization') {
+          next[node.iri] = {
+            x: cx,
+            y: cy,
+            vx: 0,
+            vy: 0,
+            pinned: true,
+          };
         } else {
           const angle = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
           next[node.iri] = {

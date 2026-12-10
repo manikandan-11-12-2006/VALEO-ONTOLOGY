@@ -31,7 +31,7 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
   const [mode, setMode] = useState<LinkMode>('class-prop');
   const [sourceIri, setSourceIri] = useState('');
   const [targetIri, setTargetIri] = useState('');
-  const [selectedRelName, setSelectedRelName] = useState('connectedTo');
+  const [selectedRelName, setSelectedRelName] = useState('department');
   const [addInverse, setAddInverse] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -107,7 +107,7 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
       map.set(op.localName, {
         localName: op.localName,
         label: op.label || op.localName,
-        category: existing?.category ?? 'Topology & Connectivity',
+        category: existing?.category ?? 'Organization Structure',
         description:
           op.annotations.find((a) => a.property === 'rdfs:comment')?.value ||
           existing?.description ||
@@ -264,8 +264,8 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
     const item: PredefinedRelationship = {
       localName,
       label,
-      category: 'Topology & Connectivity',
-      description: customDesc.trim() || 'Custom Valeo relationship.',
+      category: 'Organization Structure',
+      description: customDesc.trim() || 'Custom Organization relationship.',
       inverse: customInverse.trim() || undefined,
     };
 
@@ -369,10 +369,10 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <GitBranch size={18} color="var(--valeo-navy)" />
             <h2 style={{ margin: 0, fontSize: 16, color: 'var(--valeo-navy)' }}>
-              Relationship &amp; Graph Studio
+              Organization Relationship &amp; Graph Studio
             </h2>
             <span className="domain-pill">
-              {VALEO_PREDEFINED_RELATIONSHIPS.length + customList.length} Valeo Predicates
+              {VALEO_PREDEFINED_RELATIONSHIPS.length + customList.length} Organization Predicates
             </span>
           </div>
 
@@ -470,7 +470,7 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
                         <input
                           className="search-input"
                           style={{ width: '100%', padding: '6px 10px 6px 28px', fontSize: 12 }}
-                          placeholder="Search connectedTo, controlledBy, cools..."
+                          placeholder="Search department, memberOf, actedOnBehalfOf..."
                           value={relSearch}
                           onChange={(e) => setRelSearch(e.target.value)}
                           autoFocus
@@ -508,7 +508,7 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
                           className={`rel-cat-chip ${relCategory === cat ? 'active' : ''}`}
                           onClick={() => setRelCategory(cat)}
                         >
-                          {cat.split(' & ')[0]}
+                          {cat.replace('Organization ', '')}
                         </button>
                       ))}
                     </div>
@@ -718,7 +718,7 @@ export function RelationshipBuilder({ project, onSaveEntity, onSelectEntity }: P
                   className="form-control mono"
                   required
                   autoFocus
-                  placeholder="e.g. calibratedBy or feedsPowerTo"
+                  placeholder="e.g. partnerOrganization or affiliatedWith"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                 />

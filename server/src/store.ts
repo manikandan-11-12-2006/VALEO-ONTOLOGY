@@ -5,7 +5,7 @@ import {
   toRtdbKey,
 } from '../../shared/firebaseCodec.js';
 import { OntologyEntity, OntologyProject, ProjectSummary } from '../../shared/types.js';
-import { createDefaultValeoProject } from './seedData.js';
+import { createDefaultOrganizationProject } from './seedData.js';
 
 async function rtdbRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${FIREBASE_DB_URL}${path}`, {
@@ -50,8 +50,12 @@ export function computeSummary(project: OntologyProject): ProjectSummary {
 
 export async function listProjects(): Promise<ProjectSummary[]> {
   const raw = await rtdbRequest<Record<string, Record<string, unknown>> | null>('/projects.json');
-  if (!raw || Object.keys(raw).length === 0) {
-    const seed = createDefaultValeoProject();
+  const keys = raw ? Object.keys(raw) : [];
+  if (!raw || keys.length === 0 || (keys.length === 1 && keys[0] === 'valeo-adas-core')) {
+    if (raw && raw['valeo-adas-core']) {
+      await rtdbRequest('/projects/valeo-adas-core.json', { method: 'DELETE' });
+    }
+    const seed = createDefaultOrganizationProject();
     await createProject(seed);
     return [computeSummary(seed)];
   }

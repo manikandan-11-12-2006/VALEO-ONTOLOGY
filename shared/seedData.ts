@@ -1,308 +1,220 @@
-import { OntologyProject } from './types.js';
+import { ORGANIZATION_PREDICATES } from './organizationPredicates.js';
+import { Annotation, OntologyEntity, OntologyProject } from './types.js';
 
-const BASE = 'http://valeo.com/ontology/automotive#';
+const SCHEMA_NS = 'https://schema.org/';
+const PROV_NS = 'http://www.w3.org/ns/prov#';
+const EX_NS = 'http://example.org/organization#';
 
-export function createDefaultValeoProject(): OntologyProject {
-  const now = new Date().toISOString();
+function resolvePrefixedIri(prefixed: string): string {
+  if (prefixed.startsWith('http://') || prefixed.startsWith('https://')) return prefixed;
+  if (prefixed.startsWith('schema:')) return `${SCHEMA_NS}${prefixed.slice('schema:'.length)}`;
+  if (prefixed.startsWith('prov:')) return `${PROV_NS}${prefixed.slice('prov:'.length)}`;
+  if (prefixed === 'owl:Thing') return 'http://www.w3.org/2002/07/owl#Thing';
+  return `${EX_NS}${prefixed}`;
+}
+
+function makeClassEntity(
+  prefixed: string,
+  label: string,
+  description: string,
+  parents: string[] = []
+): OntologyEntity {
+  const iri = resolvePrefixedIri(prefixed);
+  const localName = prefixed.includes(':') ? prefixed.split(':')[1] : prefixed;
   return {
-    id: 'valeo-adas-core',
-    name: 'Valeo Automotive & ADAS Ontology',
-    description:
-      'Reference ontology for Valeo automotive systems, ADAS perception sensors, powertrain components, and ECUs.',
-    ontologyIri: 'http://valeo.com/ontology/automotive',
-    owner: 'Valeo Engineering',
-    domainTag: 'ADAS & Mobility',
-    createdAt: now,
-    updatedAt: now,
-    entities: {
-      [`${BASE}AutomotiveSystem`]: {
-        iri: `${BASE}AutomotiveSystem`,
-        localName: 'AutomotiveSystem',
-        label: 'Automotive System',
-        type: 'Class',
-        parents: [],
-        annotations: [
-          { property: 'rdfs:label', value: 'Automotive System', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Top-level classification for vehicle subsystems engineered by Valeo.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}ADAS`]: {
-        iri: `${BASE}ADAS`,
-        localName: 'ADAS',
-        label: 'Advanced Driver Assistance System',
-        type: 'Class',
-        parents: [`${BASE}AutomotiveSystem`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Advanced Driver Assistance System', lang: 'en' },
-          {
-            property: 'skos:definition',
-            value: 'Electronic systems that assist drivers in driving and parking functions.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}PowertrainSystem`]: {
-        iri: `${BASE}PowertrainSystem`,
-        localName: 'PowertrainSystem',
-        label: 'Powertrain System',
-        type: 'Class',
-        parents: [`${BASE}AutomotiveSystem`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Powertrain System', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Electrified and hybrid propulsion subsystems including 48V and high-voltage eAxles.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}ThermalSystem`]: {
-        iri: `${BASE}ThermalSystem`,
-        localName: 'ThermalSystem',
-        label: 'Thermal Management System',
-        type: 'Class',
-        parents: [`${BASE}AutomotiveSystem`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Thermal Management System', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Cabin comfort, battery thermal management, and powertrain cooling modules.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}VisibilitySystem`]: {
-        iri: `${BASE}VisibilitySystem`,
-        localName: 'VisibilitySystem',
-        label: 'Visibility & Lighting System',
-        type: 'Class',
-        parents: [`${BASE}AutomotiveSystem`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Visibility & Lighting System', lang: 'en' },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}VehicleComponent`]: {
-        iri: `${BASE}VehicleComponent`,
-        localName: 'VehicleComponent',
-        label: 'Vehicle Component',
-        type: 'Class',
-        parents: [],
-        annotations: [
-          { property: 'rdfs:label', value: 'Vehicle Component', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Physical hardware or embedded software unit within a vehicle system.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}PerceptionSensor`]: {
-        iri: `${BASE}PerceptionSensor`,
-        localName: 'PerceptionSensor',
-        label: 'Perception Sensor',
-        type: 'Class',
-        parents: [`${BASE}VehicleComponent`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Perception Sensor', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Environmental sensing unit for automated driving and parking.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}LiDAR`]: {
-        iri: `${BASE}LiDAR`,
-        localName: 'LiDAR',
-        label: 'LiDAR Sensor',
-        type: 'Class',
-        parents: [`${BASE}PerceptionSensor`],
-        annotations: [
-          { property: 'rdfs:label', value: 'LiDAR Sensor', lang: 'en' },
-          {
-            property: 'skos:definition',
-            value: 'Light Detection and Ranging 3D laser scanner.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [`${BASE}Radar`],
-      },
-      [`${BASE}Radar`]: {
-        iri: `${BASE}Radar`,
-        localName: 'Radar',
-        label: 'Radar Sensor',
-        type: 'Class',
-        parents: [`${BASE}PerceptionSensor`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Radar Sensor', lang: 'en' },
-        ],
-        disjointWith: [`${BASE}LiDAR`],
-      },
-      [`${BASE}CameraSensor`]: {
-        iri: `${BASE}CameraSensor`,
-        localName: 'CameraSensor',
-        label: 'Camera Sensor',
-        type: 'Class',
-        parents: [`${BASE}PerceptionSensor`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Camera Sensor', lang: 'en' },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}UltrasonicSensor`]: {
-        iri: `${BASE}UltrasonicSensor`,
-        localName: 'UltrasonicSensor',
-        label: 'Ultrasonic Sensor',
-        type: 'Class',
-        parents: [`${BASE}PerceptionSensor`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Ultrasonic Sensor', lang: 'en' },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}ElectronicControlUnit`]: {
-        iri: `${BASE}ElectronicControlUnit`,
-        localName: 'ElectronicControlUnit',
-        label: 'Electronic Control Unit (ECU)',
-        type: 'Class',
-        parents: [`${BASE}VehicleComponent`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Electronic Control Unit (ECU)', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Embedded domain controller executing sensor fusion and actuation.',
-            lang: 'en',
-          },
-        ],
-        disjointWith: [],
-      },
-      [`${BASE}hasComponent`]: {
-        iri: `${BASE}hasComponent`,
-        localName: 'hasComponent',
-        label: 'has component',
-        type: 'ObjectProperty',
-        parents: [],
-        domains: [`${BASE}AutomotiveSystem`],
-        ranges: [`${BASE}VehicleComponent`],
-        annotations: [
-          { property: 'rdfs:label', value: 'has component', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'Relates an automotive system to its constituent hardware/software components.',
-            lang: 'en',
-          },
-        ],
-      },
-      [`${BASE}hasSensor`]: {
-        iri: `${BASE}hasSensor`,
-        localName: 'hasSensor',
-        label: 'has sensor',
-        type: 'ObjectProperty',
-        parents: [`${BASE}hasComponent`],
-        domains: [`${BASE}ADAS`],
-        ranges: [`${BASE}PerceptionSensor`],
-        annotations: [
-          { property: 'rdfs:label', value: 'has sensor', lang: 'en' },
-        ],
-      },
-      [`${BASE}controlledBy`]: {
-        iri: `${BASE}controlledBy`,
-        localName: 'controlledBy',
-        label: 'controlled by',
-        type: 'ObjectProperty',
-        parents: [],
-        domains: [`${BASE}VehicleComponent`],
-        ranges: [`${BASE}ElectronicControlUnit`],
-        annotations: [
-          { property: 'rdfs:label', value: 'controlled by', lang: 'en' },
-        ],
-      },
-      [`${BASE}partNumber`]: {
-        iri: `${BASE}partNumber`,
-        localName: 'partNumber',
-        label: 'part number',
-        type: 'DataProperty',
-        parents: [],
-        domains: [`${BASE}VehicleComponent`],
-        ranges: ['http://www.w3.org/2001/XMLSchema#string'],
-        annotations: [
-          { property: 'rdfs:label', value: 'part number', lang: 'en' },
-        ],
-      },
-      [`${BASE}asilRating`]: {
-        iri: `${BASE}asilRating`,
-        localName: 'asilRating',
-        label: 'ASIL rating',
-        type: 'DataProperty',
-        parents: [],
-        domains: [`${BASE}VehicleComponent`],
-        ranges: ['http://www.w3.org/2001/XMLSchema#string'],
-        annotations: [
-          { property: 'rdfs:label', value: 'ASIL rating', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: 'ISO 26262 Automotive Safety Integrity Level (QM, A, B, C, D).',
-            lang: 'en',
-          },
-        ],
-      },
-      [`${BASE}detectionRangeMeters`]: {
-        iri: `${BASE}detectionRangeMeters`,
-        localName: 'detectionRangeMeters',
-        label: 'detection range (m)',
-        type: 'DataProperty',
-        parents: [],
-        domains: [`${BASE}PerceptionSensor`],
-        ranges: ['http://www.w3.org/2001/XMLSchema#decimal'],
-        annotations: [
-          { property: 'rdfs:label', value: 'detection range (m)', lang: 'en' },
-        ],
-      },
-      [`${BASE}SCALA_Gen3_LiDAR`]: {
-        iri: `${BASE}SCALA_Gen3_LiDAR`,
-        localName: 'SCALA_Gen3_LiDAR',
-        label: 'Valeo SCALA 3 LiDAR',
-        type: 'Individual',
-        parents: [`${BASE}LiDAR`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Valeo SCALA 3 LiDAR', lang: 'en' },
-          {
-            property: 'rdfs:comment',
-            value: '3rd-generation automotive-grade high-resolution LiDAR for Level 3+ autonomy.',
-            lang: 'en',
-          },
-        ],
-        propertyAssertions: [
-          { property: `${BASE}partNumber`, value: 'VL-SCALA-300', isLiteral: true },
-          { property: `${BASE}asilRating`, value: 'ASIL-B', isLiteral: true },
-          { property: `${BASE}detectionRangeMeters`, value: '200', isLiteral: true },
-        ],
-      },
-      [`${BASE}DomainController_ADAS_ECU`]: {
-        iri: `${BASE}DomainController_ADAS_ECU`,
-        localName: 'DomainController_ADAS_ECU',
-        label: 'Valeo ADAS Domain Controller',
-        type: 'Individual',
-        parents: [`${BASE}ElectronicControlUnit`],
-        annotations: [
-          { property: 'rdfs:label', value: 'Valeo ADAS Domain Controller', lang: 'en' },
-        ],
-        propertyAssertions: [
-          { property: `${BASE}partNumber`, value: 'VL-ECU-ADAS-01', isLiteral: true },
-          { property: `${BASE}asilRating`, value: 'ASIL-D', isLiteral: true },
-        ],
-      },
-    },
+    iri,
+    localName,
+    label,
+    type: 'Class',
+    parents: parents.map(resolvePrefixedIri),
+    annotations: [
+      { property: 'rdfs:label', value: label, lang: 'en' },
+      { property: 'rdfs:comment', value: description, lang: 'en' },
+    ],
+    disjointWith: [],
   };
 }
+
+export function createDefaultOrganizationProject(): OntologyProject {
+  const now = new Date().toISOString();
+  const entities: Record<string, OntologyEntity> = {};
+
+  // Core Schema.org & PROV-O classes supporting Organization
+  const coreClasses: [string, string, string, string[]][] = [
+    ['schema:Thing', 'Thing', 'The most generic type of item in Schema.org.', []],
+    [
+      'schema:Organization',
+      'Organization',
+      'An organization such as a school, NGO, corporation, club, etc.',
+      ['schema:Thing', 'prov:Agent'],
+    ],
+    [
+      'prov:Agent',
+      'prov:Agent',
+      'Something that bears some form of responsibility for an activity taking place, for the existence of an entity, or for another agent activity.',
+      [],
+    ],
+    [
+      'prov:Organization',
+      'prov:Organization',
+      'An organization is a social or legal institution such as a company, society, etc. Subclass of prov:Agent.',
+      ['prov:Agent', 'schema:Organization'],
+    ],
+    ['prov:Entity', 'prov:Entity', 'A physical, digital, conceptual, or other kind of thing with some fixed aspects.', []],
+    ['prov:Activity', 'prov:Activity', 'Something that occurs over a period of time and acts upon or with entities.', []],
+    ['prov:Location', 'prov:Location', 'A geographic or non-geographic place.', []],
+    ['prov:Influence', 'prov:Influence', 'Capacity of an entity, activity, or agent to affect another.', []],
+    ['prov:AgentInfluence', 'prov:AgentInfluence', 'Additional descriptions of an Agent binary influence.', ['prov:Influence']],
+    ['prov:Delegation', 'prov:Delegation', 'Assignment of authority and responsibility to an agent acting on behalf of another.', ['prov:AgentInfluence']],
+    ['prov:InstantaneousEvent', 'prov:InstantaneousEvent', 'An instantaneous event in PROV-O.', []],
+    ['schema:Person', 'Person', 'A person (alive, dead, undead, or fictional).', ['schema:Thing']],
+    ['schema:Place', 'Place', 'Entities that have a somewhat fixed, physical extension.', ['schema:Thing']],
+    ['schema:PostalAddress', 'PostalAddress', 'The mailing address.', ['schema:Thing']],
+    ['schema:ContactPoint', 'ContactPoint', 'A contact point—for example, a Customer Complaints department.', ['schema:Thing']],
+    ['schema:Certification', 'Certification', 'Official certification or registration issued to an organization or item.', ['schema:Thing']],
+    ['schema:Credential', 'Credential', 'A credential awarded to a Person or Organization.', ['schema:Thing']],
+    ['schema:Grant', 'Grant', 'A grant, typically financial or otherwise quantifiable, of resources.', ['schema:Thing']],
+    ['schema:MonetaryGrant', 'MonetaryGrant', 'A monetary grant.', ['schema:Grant']],
+    ['schema:Offer', 'Offer', 'An offer to transfer some rights to an item or to provide a service.', ['schema:Thing']],
+    ['schema:OfferCatalog', 'OfferCatalog', 'An OfferCatalog is an ItemList that contains related Offers.', ['schema:Thing']],
+    ['schema:Demand', 'Demand', 'A demand entity representing the public needs for a product or service.', ['schema:Thing']],
+    ['schema:Event', 'Event', 'An event happening at a certain time and location.', ['schema:Thing']],
+    ['schema:Action', 'Action', 'An action performed by a direct agent and indirect participants.', ['schema:Thing']],
+    ['schema:CreativeWork', 'CreativeWork', 'The most generic kind of creative work, including books, articles, and policies.', ['schema:Thing']],
+    ['schema:Review', 'Review', 'A review of an item - for example, of a restaurant, movie, or store.', ['schema:CreativeWork']],
+    ['schema:AggregateRating', 'AggregateRating', 'The average rating based on multiple ratings or reviews.', ['schema:Thing']],
+    ['schema:Brand', 'Brand', 'A brand is a name used by an organization or business person for labeling a product or service.', ['schema:Thing']],
+    ['schema:Product', 'Product', 'Any offered product or service.', ['schema:Thing']],
+    ['schema:Service', 'Service', 'A service provided by an organization.', ['schema:Thing']],
+    ['schema:LocalBusiness', 'LocalBusiness', 'A particular physical business or branch of an organization.', ['schema:Organization']],
+    ['schema:JobPosting', 'JobPosting', 'A listing that describes a job opening in a certain organization.', ['schema:Thing']],
+    ['schema:Legislation', 'Legislation', 'A legal document such as an act, decree, or regulation.', ['schema:CreativeWork']],
+    ['schema:MemberProgram', 'MemberProgram', 'A loyalty or membership program offered by an Organization.', ['schema:Thing']],
+    ['schema:MemberProgramTier', 'MemberProgramTier', 'A tier within a MemberProgram.', ['schema:Thing']],
+    ['schema:ProgramMembership', 'ProgramMembership', 'Used to describe membership in an organization or club.', ['schema:Thing']],
+    ['schema:ImageObject', 'ImageObject', 'An image file.', ['schema:CreativeWork']],
+    ['schema:QuantitativeValue', 'QuantitativeValue', 'A point value or interval for product characteristics or employee counts.', ['schema:Thing']],
+    ['schema:InteractionCounter', 'InteractionCounter', 'A summary of how users have interacted with a CreativeWork or Organization.', ['schema:Thing']],
+    ['schema:OwnershipInfo', 'OwnershipInfo', 'A structured value providing information about when a certain organization or person owned a certain product.', ['schema:Thing']],
+    ['schema:DefinedTerm', 'DefinedTerm', 'A word, name, acronym, phrase, etc. with a formal definition.', ['schema:Thing']],
+    ['schema:Language', 'Language', 'Natural languages such as Spanish, Tamil, Hindi, English, etc.', ['schema:Thing']],
+    ['schema:NonprofitType', 'NonprofitType', 'Enumerates several kinds of official non-profit types.', ['schema:Thing']],
+    ['schema:MerchantReturnPolicy', 'MerchantReturnPolicy', 'A MerchantReturnPolicy provides information about product return policies.', ['schema:Thing']],
+    ['schema:ShippingService', 'ShippingService', 'A shipping service offered by an organization.', ['schema:Thing']],
+    ['schema:PaymentMethod', 'PaymentMethod', 'A payment method is a standardized procedure for transferring monetary amounts.', ['schema:Thing']],
+    ['schema:LoanOrCredit', 'LoanOrCredit', 'A financial product for the loaning of an amount of money.', ['schema:Thing']],
+    ['schema:PropertyValue', 'PropertyValue', 'A property-value pair, e.g. representing a feature or identifier.', ['schema:Thing']],
+    ['schema:TextObject', 'TextObject', 'A text creative work.', ['schema:CreativeWork']],
+    ['schema:Article', 'Article', 'An article, such as a news article or piece of investigative report.', ['schema:CreativeWork']],
+    ['schema:AboutPage', 'AboutPage', 'Web page type: About page.', ['schema:CreativeWork']],
+    ['schema:VirtualLocation', 'VirtualLocation', 'An online or virtual location for attending events or contacting an organization.', ['schema:Thing']],
+    ['schema:AdministrativeArea', 'AdministrativeArea', 'A geographical region, typically under the jurisdiction of a particular government.', ['schema:Place']],
+    ['schema:GeoShape', 'GeoShape', 'The geographic shape of a place.', ['schema:Thing']],
+    ['schema:BroadcastService', 'BroadcastService', 'A delivery service through which content is provided via broadcast over the air or online.', ['schema:Service']],
+    ['schema:FinancialIncentive', 'FinancialIncentive', 'Represents financial incentives such as rebates or tax credits.', ['schema:Thing']],
+    ['schema:Invoice', 'Invoice', 'A statement of the money due for goods or services.', ['schema:Thing']],
+    ['schema:Order', 'Order', 'An order is a confirmation of a transaction.', ['schema:Thing']],
+    ['schema:Reservation', 'Reservation', 'Describes a reservation for travel, dining or an event.', ['schema:Thing']],
+    ['schema:Message', 'Message', 'A single message from a sender to one or more organizations or people.', ['schema:CreativeWork']],
+    ['schema:Permit', 'Permit', 'A permit issued by an organization, e.g. a parking pass.', ['schema:Thing']],
+    ['schema:Ticket', 'Ticket', 'Used to describe a ticket to an event, a flight, a bus ride, etc.', ['schema:Thing']],
+    ['schema:WebPage', 'WebPage', 'A web page.', ['schema:CreativeWork']],
+    ['schema:Claim', 'Claim', 'A Claim in Schema.org represents a specific, factually-oriented claim.', ['schema:CreativeWork']],
+    ['schema:Diet', 'Diet', 'A strategy of regulating the intake of food.', ['schema:CreativeWork']],
+    ['schema:MedicalEntity', 'MedicalEntity', 'The most generic type of entity related to health and the practice of medicine.', ['schema:Thing']],
+    ['schema:MusicRelease', 'MusicRelease', 'A MusicRelease is a specific release of a music album.', ['schema:CreativeWork']],
+    ['schema:MusicComposition', 'MusicComposition', 'A musical composition.', ['schema:CreativeWork']],
+    ['schema:Quotation', 'Quotation', 'A quotation.', ['schema:CreativeWork']],
+    ['schema:MediaSubscription', 'MediaSubscription', 'A subscription which allows a user to access media.', ['schema:Thing']],
+    ['schema:DigitalDocumentPermission', 'DigitalDocumentPermission', 'A permission for a particular person or group to access a digital document.', ['schema:Thing']],
+    ['schema:GovernmentService', 'GovernmentService', 'A service provided by a government organization.', ['schema:Service']],
+    ['schema:PublicationEvent', 'PublicationEvent', 'A PublicationEvent corresponds to the publication of a CreativeWork.', ['schema:Event']],
+    ['schema:Rating', 'Rating', 'A rating is an evaluation on a numeric scale.', ['schema:Thing']],
+    ['schema:UserComments', 'UserComments', 'UserInteraction and its subtypes are an old way of talking about users interacting with pages.', ['schema:Thing']],
+  ];
+
+  for (const [prefixed, label, desc, parents] of coreClasses) {
+    const cls = makeClassEntity(prefixed, label, desc, parents);
+    entities[cls.iri] = cls;
+  }
+
+  // All 163 Organization-related predicates from Schema.org and PROV-O
+  for (const pred of ORGANIZATION_PREDICATES) {
+    const annotations: Annotation[] = [
+      { property: 'rdfs:label', value: pred.predicateName, lang: 'en' },
+      { property: 'rdfs:comment', value: pred.description, lang: 'en' },
+      { property: 'skos:inScheme', value: pred.sourceOntology, lang: 'en' },
+      { property: 'dcterms:subject', value: pred.category, lang: 'en' },
+    ];
+    if (pred.inverseProperty) {
+      annotations.push({
+        property: 'owl:inverseOf',
+        value: pred.inverseProperty,
+      });
+    }
+
+    entities[pred.iri] = {
+      iri: pred.iri,
+      localName: pred.localName,
+      label: pred.predicateName,
+      type: pred.predicateType,
+      parents: [],
+      domains: pred.domain.map(resolvePrefixedIri),
+      ranges: pred.range.map(resolvePrefixedIri),
+      annotations,
+    };
+  }
+
+  // Sample Organization Individuals
+  entities[`${EX_NS}AcmeCorporation`] = {
+    iri: `${EX_NS}AcmeCorporation`,
+    localName: 'AcmeCorporation',
+    label: 'Acme Corporation',
+    type: 'Individual',
+    parents: [`${SCHEMA_NS}Organization`, `${PROV_NS}Organization`],
+    annotations: [
+      { property: 'rdfs:label', value: 'Acme Corporation', lang: 'en' },
+      {
+        property: 'rdfs:comment',
+        value: 'Example Organization instance demonstrating Schema.org and PROV-O predicates.',
+        lang: 'en',
+      },
+    ],
+    propertyAssertions: [
+      { property: `${SCHEMA_NS}legalName`, value: 'Acme Corporation Inc.', isLiteral: true },
+      { property: `${SCHEMA_NS}email`, value: 'contact@acme.example.org', isLiteral: true },
+      { property: `${SCHEMA_NS}url`, value: 'https://acme.example.org', isLiteral: true },
+      { property: `${SCHEMA_NS}department`, value: `${EX_NS}ResearchDivision`, isLiteral: false },
+    ],
+  };
+
+  entities[`${EX_NS}ResearchDivision`] = {
+    iri: `${EX_NS}ResearchDivision`,
+    localName: 'ResearchDivision',
+    label: 'Acme Research Division',
+    type: 'Individual',
+    parents: [`${SCHEMA_NS}Organization`],
+    annotations: [
+      { property: 'rdfs:label', value: 'Acme Research Division', lang: 'en' },
+    ],
+    propertyAssertions: [
+      { property: `${SCHEMA_NS}parentOrganization`, value: `${EX_NS}AcmeCorporation`, isLiteral: false },
+      { property: `${PROV_NS}actedOnBehalfOf`, value: `${EX_NS}AcmeCorporation`, isLiteral: false },
+    ],
+  };
+
+  return {
+    id: 'organization-ontology-core',
+    name: 'Organization Ontology (Schema.org + PROV-O)',
+    description:
+      'Organization-focused knowledge graph ontology derived strictly from Schema.org Organization and W3C PROV-O Agent/Organization specifications.',
+    ontologyIri: 'https://schema.org/Organization',
+    owner: 'Ontology Architecture',
+    domainTag: 'Organization',
+    createdAt: now,
+    updatedAt: now,
+    entities,
+  };
+}
+
+export const createDefaultValeoProject = createDefaultOrganizationProject;
