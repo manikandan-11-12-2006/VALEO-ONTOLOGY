@@ -1,7 +1,9 @@
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import multer from 'multer';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   buildAnnotations,
   extractLocalName,
@@ -17,17 +19,133 @@ import {
   listProjects,
   upsertEntity,
 } from './store.js';
+import { FIREBASE_DB_URL } from '../../shared/firebaseCodec.js';
 import { ExportFormat, OntologyEntity, OntologyProject } from '../../shared/types.js';
 
-const app = express();
-const PORT = Number(process.env.PORT || 4000);
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
+function log(severity: 'INFO' | 'WARNING' | 'ERROR', message: string, meta?: Record<string, unknown>) {
+  const entry = {
+    severity,
+    timestamp: new Date().toISOString(),
+    service: 'valeo-webprotege-api',
+    message,
+    ...(meta ?? {}),
+  };
+  const line = JSON.stringify(entry);
+  if (severity === 'ERROR') {
+    console.error(line);
+  } else {
+    console.log(line);
+  }
+}
 
-app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+function parsePositiveInt(raw: string | undefined, fallback: number, name: string): number {
+  if (raw === undefined || raw === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`Invalid configuration: ${name} must be a positive integer`);
+  }
+  return parsed;
+}
+
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const IS_PROD = NODE_ENV === 'production';
+const PORT = parsePositiveInt(process.env.PORT, 4000, 'PORT');
+const HOST = process.env.HOST || '0.0.0.0';
+const MAX_UPLOAD_MB = parsePositiveInt(
+  process.env.UPLOAD_MAX_FILE_SIZE_MB,
+  15,
+  'UPLOAD_MAX_FILE_SIZE_MB'
+);
+const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || '5mb';
+const REQUEST_TIMEOUT_MS = parsePositiveInt(
+  process.env.REQUEST_TIMEOUT_MS,
+  30000,
+  'REQUEST_TIMEOUT_MS'
+);
+const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
+
+if (!FIREBASE_DB_URL || !FIREBASE_DB_URL.startsWith('https://')) {
+  throw new Error('Invalid configuration: FIREBASE_DB_URL must be an https:// URL');
+}
+
+const allowedOrigins =
+  CORS_ORIGIN === '*'
+    ? '*'
+    : CORS_ORIGIN.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean);
+
+const app = express();
+app.disable('x-powered-by');
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
+});
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+app.use(
+  cors({
+    origin: allowedOrigins === '*' ? true : allowedOrigins,
+    credentials: allowedOrigins !== '*',
+  })
+);
+app.use(express.json({ limit: JSON_BODY_LIMIT }));
+
+app.use((req, res, next) => {
+  res.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    if (!res.headersSent) {
+      log('WARNING', 'Request timed out', { method: req.method, path: req.path });
+      res.status(504).json({ error: 'Request timeout' });
+    }
+  });
+  const start = Date.now();
+  res.on('finish', () => {
+    if (req.path === '/api/health' && res.statusCode < 400) return;
+    log('INFO', 'HTTP request', {
+      method: req.method,
+      path: req.path,
+      statusCode: res.statusCode,
+      durationMs: Date.now() - start,
+    });
+  });
+  next();
+});
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'valeo-webprotege-api', storage: 'firebase-rtdb' });
+  res.json({
+    status: 'ok',
+    service: 'valeo-webprotege-api',
+    storage: 'firebase-rtdb',
+    environment: NODE_ENV,
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/ready', async (_req, res) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const upstream = await fetch(`${FIREBASE_DB_URL}/projects.json?shallow=true`, {
+      signal: controller.signal,
+    });
+    if (!upstream.ok) {
+      res.status(503).json({ status: 'degraded', storage: 'unreachable' });
+      return;
+    }
+    res.json({ status: 'ready', storage: 'connected' });
+  } catch {
+    res.status(503).json({ status: 'degraded', storage: 'unreachable' });
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 app.get('/api/projects', async (_req, res) => {
@@ -233,6 +351,77 @@ app.delete('/api/projects/:id/entities', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Valeo WebProtégé API listening on http://localhost:${PORT} (Firebase RTDB)`);
+const distDir = path.resolve(process.cwd(), 'dist');
+if (fs.existsSync(path.join(distDir, 'index.html'))) {
+  app.use(express.static(distDir, { maxAge: IS_PROD ? '1h' : 0 }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      next();
+      return;
+    }
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+app.use('/api/*', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found' });
+});
+
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({ error: `Uploaded file exceeds maximum size of ${MAX_UPLOAD_MB} MB` });
+      return;
+    }
+    res.status(400).json({ error: 'Invalid file upload request' });
+    return;
+  }
+
+  const message = err instanceof Error ? err.message : 'Unexpected server error';
+  log('ERROR', 'Unhandled request error', {
+    method: req.method,
+    path: req.path,
+    error: message,
+  });
+
+  if (!res.headersSent) {
+    res.status(500).json({
+      error: IS_PROD ? 'Internal server error' : message,
+    });
+  }
+});
+
+const server = app.listen(PORT, HOST, () => {
+  log('INFO', 'Valeo WebProtégé API listening', {
+    host: HOST,
+    port: PORT,
+    environment: NODE_ENV,
+    staticAssetsEnabled: fs.existsSync(path.join(distDir, 'index.html')),
+  });
+});
+
+function shutdown(signal: string) {
+  log('INFO', 'Shutdown signal received', { signal });
+  server.close(() => {
+    log('INFO', 'HTTP server closed cleanly');
+    process.exit(0);
+  });
+  setTimeout(() => {
+    log('ERROR', 'Forced shutdown after timeout');
+    process.exit(1);
+  }, 10000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  log('ERROR', 'Unhandled promise rejection', {
+    error: reason instanceof Error ? reason.message : String(reason),
+  });
+});
+
+process.on('uncaughtException', (err) => {
+  log('ERROR', 'Uncaught exception', { error: err.message });
+  process.exit(1);
 });

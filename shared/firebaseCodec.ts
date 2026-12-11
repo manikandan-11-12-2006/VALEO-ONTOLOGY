@@ -1,6 +1,8 @@
 import { OntologyEntity, OntologyProject } from './types.js';
 
-export const FIREBASE_DB_URL = 'https://ontology-6442e-default-rtdb.firebaseio.com';
+export const FIREBASE_DB_URL =
+  (typeof process !== 'undefined' && process.env?.FIREBASE_DB_URL) ||
+  'https://ontology-6442e-default-rtdb.firebaseio.com';
 
 export function toRtdbKey(iri: string): string {
   return encodeURIComponent(iri).replace(/\./g, '%2E');

@@ -1,0 +1,102 @@
+# ==============================================================================
+# Ontology Studio (valeo-webprotege) - Google Cloud Build Pipeline
+#
+# IMPORTANT:
+# - Replace all <PLACEHOLDER> values via Cloud Build trigger substitutions.
+# - Production triggers MUST be configured with manual approval or protected
+#   release tags; do NOT auto-deploy to production on unreviewed commits.
+# ==============================================================================
+
+substitutions:
+  _REGION: '<GCP_REGION>'
+  _AR_REPO: '<ARTIFACT_REGISTRY_REPO>'
+  _SERVICE_NAME: 'ontology-studio'
+  _DEPLOY_ENV: 'staging'
+  _CLOUD_RUN_SA: '<CLOUD_RUN_RUNTIME_SA>@${PROJECT_ID}.iam.gserviceaccount.com'
+  _FIREBASE_DB_SECRET: '<SECRET_MANAGER_FIREBASE_DB_URL_NAME>'
+  _CORS_ORIGIN: 'https://<APPROVED_APP_DOMAIN>'
+  _INGRESS: 'internal-and-cloud-load-balancing'
+  _MAX_INSTANCES: '5'
+  _MIN_INSTANCES: '0'
+  _MEMORY: '512Mi'
+  _CPU: '1'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+steps:
+  # 1. Install dependencies, type-check, and verify production build
+  - id: 'validate-and-build'
+    name: 'node:22-alpine'
+    entrypoint: 'sh'
+    args:
+      - '-c'
+      - |
+        npm ci
+        npm run build:all
+
+  # 2. Build production Docker image
+  - id: 'docker-build'
+    name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'deployment/Dockerfile'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${_DEPLOY_ENV}-latest'
+      - '.'
+
+  # 3. Push immutable commit-SHA and environment tags to Artifact Registry
+  - id: 'docker-push'
+    name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}'
+
+  # 4. Deploy to Cloud Run (requires explicit trigger / approval for production)
+  - id: 'deploy-cloud-run'
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE_NAME}'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--service-account=${_CLOUD_RUN_SA}'
+      - '--no-allow-unauthenticated'
+      - '--ingress=${_INGRESS}'
+      - '--port=8080'
+      - '--cpu=${_CPU}'
+      - '--memory=${_MEMORY}'
+      - '--min-instances=${_MIN_INSTANCES}'
+      - '--max-instances=${_MAX_INSTANCES}'
+      - '--concurrency=80'
+      - '--timeout=60s'
+      - '--set-env-vars=NODE_ENV=production,CORS_ORIGIN=${_CORS_ORIGIN},UPLOAD_MAX_FILE_SIZE_MB=15,REQUEST_TIMEOUT_MS=30000'
+      - '--set-secrets=FIREBASE_DB_URL=${_FIREBASE_DB_SECRET}:latest'
+
+  # 5. Verify Cloud Run revision readiness and URL registration
+  - id: 'verify-deployment'
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: 'sh'
+    args:
+      - '-c'
+      - |
+        SERVICE_URL=$(gcloud run services describe "${_SERVICE_NAME}" --region="${_REGION}" --format="value(status.url)")
+        echo "Deployed revision URL: ${SERVICE_URL}"
+        READY_CONDITION=$(gcloud run services describe "${_SERVICE_NAME}" --region="${_REGION}" --format="value(status.conditions[0].status)")
+        echo "Cloud Run Ready condition: ${READY_CONDITION}"
+        if [ "${READY_CONDITION}" != "True" ]; then
+          echo "Cloud Run service is not Ready"
+          exit 1
+        fi
+
+images:
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}'
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${_DEPLOY_ENV}-latest'
